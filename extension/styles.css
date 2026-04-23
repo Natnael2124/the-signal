@@ -1,0 +1,388 @@
+/* ═══════════════════════════════════════════════════════
+   The Signal – Side Panel Styles
+   Premium dark glassmorphism UI
+   ═══════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
+
+/* ── Trigger Button ── */
+#ts-defluff-btn {
+  position: fixed;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  z-index: 2147483646;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6, #a78bfa);
+  color: #fff;
+  border: none;
+  border-radius: 12px 0 0 12px;
+  padding: 14px 18px;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  box-shadow:
+    0 4px 24px rgba(99, 102, 241, 0.35),
+    0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(8px);
+}
+
+#ts-defluff-btn:hover {
+  padding-right: 24px;
+  background: linear-gradient(135deg, #818cf8, #a78bfa, #c4b5fd);
+  box-shadow:
+    0 8px 32px rgba(99, 102, 241, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.15) inset;
+}
+
+#ts-defluff-btn:active {
+  transform: translateY(-50%) scale(0.97);
+}
+
+#ts-defluff-btn.ts-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) translateX(100%);
+}
+
+/* ── Side Panel Overlay ── */
+#ts-panel-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+#ts-panel-overlay.ts-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ── Side Panel Container ── */
+#ts-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 420px;
+  max-width: 90vw;
+  height: 100vh;
+  z-index: 2147483647;
+  background: linear-gradient(165deg, #0f0f1a 0%, #1a1a2e 40%, #16162a 100%);
+  border-left: 1px solid rgba(139, 92, 246, 0.2);
+  box-shadow:
+    -8px 0 40px rgba(0, 0, 0, 0.5),
+    -2px 0 16px rgba(99, 102, 241, 0.1);
+  transform: translateX(100%);
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+  font-family: 'Inter', system-ui, sans-serif;
+  overflow: hidden;
+}
+
+#ts-panel.ts-open {
+  transform: translateX(0);
+}
+
+/* ── Panel Header ── */
+.ts-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid rgba(139, 92, 246, 0.12);
+  background: rgba(15, 15, 26, 0.6);
+  backdrop-filter: blur(12px);
+  flex-shrink: 0;
+}
+
+.ts-logo-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ts-logo-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  box-shadow: 0 2px 12px rgba(99, 102, 241, 0.3);
+}
+
+.ts-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #e2e8f0;
+  letter-spacing: -0.3px;
+}
+
+.ts-subtitle {
+  font-size: 11px;
+  font-weight: 500;
+  color: #6366f1;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.ts-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.04);
+  color: #94a3b8;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.ts-close-btn:hover {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+}
+
+/* ── Panel Body ── */
+.ts-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(99, 102, 241, 0.3) transparent;
+}
+
+.ts-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ts-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ts-body::-webkit-scrollbar-thumb {
+  background: rgba(99, 102, 241, 0.25);
+  border-radius: 3px;
+}
+
+/* ── Status Indicator ── */
+.ts-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: rgba(99, 102, 241, 0.06);
+  border: 1px solid rgba(99, 102, 241, 0.1);
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: #a5b4fc;
+  font-weight: 500;
+}
+
+.ts-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6366f1;
+  flex-shrink: 0;
+}
+
+.ts-status-dot.ts-loading {
+  animation: ts-pulse 1.2s ease-in-out infinite;
+}
+
+.ts-status-dot.ts-success {
+  background: #22c55e;
+}
+
+.ts-status-dot.ts-error {
+  background: #ef4444;
+}
+
+@keyframes ts-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.75); }
+}
+
+/* ── Spec Cards ── */
+.ts-spec-section {
+  margin-bottom: 20px;
+  animation: ts-fade-up 0.4s ease forwards;
+  opacity: 0;
+}
+
+.ts-spec-section:nth-child(2) { animation-delay: 0.05s; }
+.ts-spec-section:nth-child(3) { animation-delay: 0.1s; }
+.ts-spec-section:nth-child(4) { animation-delay: 0.15s; }
+.ts-spec-section:nth-child(5) { animation-delay: 0.2s; }
+
+@keyframes ts-fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ts-spec-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: #6366f1;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ts-spec-label::before {
+  content: '';
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #6366f1, #8b5cf6);
+}
+
+.ts-spec-card {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  padding: 16px 18px;
+  transition: all 0.25s ease;
+}
+
+.ts-spec-card:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(99, 102, 241, 0.15);
+}
+
+.ts-goal-text {
+  font-size: 15px;
+  font-weight: 600;
+  color: #e2e8f0;
+  line-height: 1.5;
+}
+
+.ts-spec-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ts-spec-list li {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  color: #c4b5fd;
+  padding: 8px 14px;
+  background: rgba(99, 102, 241, 0.06);
+  border-radius: 8px;
+  border: 1px solid rgba(99, 102, 241, 0.08);
+  transition: all 0.2s ease;
+}
+
+.ts-spec-list li:hover {
+  background: rgba(99, 102, 241, 0.1);
+  border-color: rgba(99, 102, 241, 0.2);
+}
+
+.ts-output-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: #a5b4fc;
+  line-height: 1.6;
+}
+
+/* ── Error State ── */
+.ts-error-box {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.06);
+  border: 1px solid rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ── Empty State ── */
+.ts-empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: #475569;
+}
+
+.ts-empty-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+
+.ts-empty-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.ts-empty-hint {
+  font-size: 12px;
+  color: #475569;
+  margin-top: 8px;
+}
+
+/* ── Panel Footer ── */
+.ts-footer {
+  padding: 16px 24px;
+  border-top: 1px solid rgba(139, 92, 246, 0.1);
+  background: rgba(15, 15, 26, 0.6);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.ts-footer-text {
+  font-size: 11px;
+  color: #475569;
+  font-weight: 500;
+}
+
+.ts-copy-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  background: rgba(99, 102, 241, 0.08);
+  color: #a5b4fc;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.ts-copy-btn:hover {
+  background: rgba(99, 102, 241, 0.15);
+  border-color: rgba(99, 102, 241, 0.35);
+  color: #c4b5fd;
+}
+
+.ts-copy-btn:active {
+  transform: scale(0.96);
+}
