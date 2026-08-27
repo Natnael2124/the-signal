@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "The Signal – Problem Extractor",
+  "name": "The Signal – Problem Clarity Guide",
   "version": "1.0.0",
-  "description": "Extracts strict technical specs from competitive programming problems, stripping all flavor text.",
+  "description": "Turns competitive-programming statements into clear, concise guides while keeping the helpful context.",
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "storage"
   ],
   "background": {
     "service_worker": "background.js"

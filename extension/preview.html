@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Signal — UI Preview</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      body { margin: 0; min-height: 100vh; background: #080914; }
+      #ts-panel { position: relative; min-height: 100vh; transform: none; }
+      .preview-note { position: fixed; left: 24px; bottom: 24px; color: #64748b; font: 13px Inter, sans-serif; }
+    </style>
+  </head>
+  <body>
+    <aside id="ts-panel" class="ts-open" aria-label="The Signal preview">
+      <header class="ts-header">
+        <div class="ts-logo-group">
+          <div class="ts-logo-icon">⚡</div>
+          <div>
+            <div class="ts-title">The Signal</div>
+            <div class="ts-subtitle">Clarity Guide · No Hints</div>
+          </div>
+        </div>
+        <div class="ts-header-actions">
+          <button class="ts-refresh-btn" aria-label="Create a fresh guide">↺</button>
+          <button class="ts-close-btn" aria-label="Close">✕</button>
+        </div>
+      </header>
+
+      <main class="ts-body">
+        <div class="ts-status ts-ready-status">
+          <span class="ts-status-dot ts-success"></span>
+          <span>Clarity guide ready</span>
+        </div>
+
+        <section class="ts-hero">
+          <div class="ts-hero-eyebrow">The task</div>
+          <div class="ts-hero-goal">Decide whether Nora eventually leaves the street.</div>
+        </section>
+
+        <section class="ts-guide-section">
+          <div class="ts-guide-label">The picture</div>
+          <div class="ts-reading-card ts-picture-text">
+            Nora moves along a street with numbered houses. Each house tells her to move one step left or right. If she walks beyond either end, she has left the street.
+          </div>
+        </section>
+
+        <section class="ts-guide-section ts-definitions-section">
+          <div class="ts-guide-label">Words that matter</div>
+          <div class="ts-definition-card">
+            <ul class="ts-definition-list">
+              <li class="ts-definition-item"><strong>Current house</strong> — the house whose sign Nora follows next.</li>
+              <li class="ts-definition-item"><strong>Leaves the street</strong> — Nora moves to house 0 or house n + 1.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="ts-guide-section">
+          <div class="ts-guide-label">Rules to keep in mind</div>
+          <div class="ts-reading-card">
+            <ul class="ts-rule-list">
+              <li>At each step, use the sign at Nora's current house.</li>
+              <li>An L sign moves her one house left; an R sign moves her one house right.</li>
+              <li>Report whether she eventually moves beyond either end of the street.</li>
+            </ul>
+          </div>
+        </section>
+
+        <aside class="ts-watchout">
+          <div class="ts-watchout-title">Don't miss these</div>
+          <ul class="ts-watchout-list">
+            <li>Leaving happens only after a move goes past the first or last house.</li>
+          </ul>
+        </aside>
+
+        <section class="ts-guide-section">
+          <div class="ts-guide-label">The details</div>
+          <div class="ts-detail-grid">
+            <div class="ts-detail-card">
+              <div class="ts-detail-label">You are given</div>
+              <ul class="ts-technical-list"><li>The number of houses, their signs, and Nora's starting house.</li></ul>
+            </div>
+            <div class="ts-detail-card">
+              <div class="ts-detail-label">You return</div>
+              <div class="ts-detail-output">YES if Nora leaves; otherwise NO.</div>
+            </div>
+            <div class="ts-detail-card ts-limits-card">
+              <div class="ts-detail-label">Limits</div>
+              <div class="ts-limit-chips"><span class="ts-limit-chip">1 &lt;= n &lt;= 10^5</span></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="ts-footer">
+        <span class="ts-footer-text">The Signal v3.0</span>
+        <button class="ts-copy-btn">Copy as Markdown</button>
+      </footer>
+    </aside>
+    <div class="preview-note">Development preview · not loaded by the extension</div>
+  </body>
+</html>
