@@ -1,14 +1,11 @@
 """
 The Signal – Backend API
-FastAPI server that uses Gemini to extract strict problem specs.
+FastAPI server that uses Gemini to create helpful problem clarity guides.
 """
 
 import asyncio
-import json
 import os
-import re
-import sys
-import tempfile
+import time
 
 from pathlib import Path
 from dotenv import load_dotenv
@@ -34,66 +31,72 @@ print(f"DEBUG: API Key Loaded: {'Yes' if os.getenv('GEMINI_API_KEY') else 'No'}"
 
 
 class SummarizeRequest(BaseModel):
-    """Request model for the text summarization endpoint."""
+    """Request model containing problem text captured from the current page."""
     raw_text: str = Field(..., min_length=10, description="Raw problem text from DOM")
 
 
+
 class ProblemSpec(BaseModel):
-    """Response model containing the fully extracted problem specification."""
-    goal: str = Field(..., description="Explain the objective using a first-principles approach")
-    mental_model: str = Field(..., description='Identify the core abstraction')
-    requirements: list[str] = Field(..., description="List the logical 'rules' of the problem that must be satisfied, not the steps to solve it")
+    """A concise, plain-English guide to understanding a problem statement."""
+    goal: str = Field(..., description="A simple sentence explaining exactly what the solver must produce.")
+    mental_model: str = Field(..., description="A short plain-English picture of the scenario and task, without solution hints.")
+    definitions: list[str] = Field(
+        default_factory=list,
+        description="Problem-specific terms and rules, each in plain language as 'Term: definition'."
+    )
+    requirements: list[str] = Field(..., description="The important rules, written in clear everyday language.")
     input_spec: list[str] = Field(
-        ..., description='Describe Input in terms of data structures and constraints'
+        ..., description='Input in terms of data structures and constraints'
     )
     output_spec: str = Field(
-        ..., description='Describe Output in terms of data structures and constraints'
+        ..., description='Output in terms of data structures and constraints'
     )
     constraints: list[str] = Field(
-        ..., description='Describe constraints'
+        ..., description='Numeric and structural constraints'
+    )
+    watch_out_for: list[str] = Field(
+        default_factory=list,
+        description="Up to three easy-to-miss conditions stated explicitly in the problem; never inferred solution advice."
     )
 
-
-class ExecuteRequest(BaseModel):
-    """Request model for the code execution endpoint."""
-    code: str = Field(..., description="Python source code to execute")
-    input_data: str = Field("", description="Standard input for the executed code")
-
-
-class ExecuteResponse(BaseModel):
-    """Response model for the code execution endpoint."""
-    stdout: str = Field(..., description="Standard output from execution")
-    stderr: str = Field(..., description="Standard error from execution")
-    exit_code: int = Field(..., description="Exit code of the process")
-    timeout: bool = Field(False, description="True if the process exceeded the time limit")
 
 
 # ── Gemini Configuration ──
 
 SYSTEM_PROMPT = (
-    "Role: Technical Problem Translator.\n"
-    "Constraint: DO NOT suggest specific algorithms (no mentions of BFS, DFS, DP, or Dijkstra).\n"
-    "Objective: Translate the story-based problem into a formal mathematical and technical specification.\n"
-    "Goal: Explain the objective using a first-principles approach (What is the system trying to achieve?).\n"
-    "Mental Model: Define the problem type (e.g., 'Optimization on a Grid' or 'Sequence Transformation') without giving away the solution method.\n"
-    "Problem Constraints & Requirements: List the logical 'rules' of the problem that must be satisfied, not the steps to solve it.\n"
-    "Input/Output: Describe these in terms of their data structures and constraints (e.g., \"A 1D array of integers where $N \\leq 10^5$\").\n"
-    "Format: Ensure the output uses Markdown for the Problem Constraints & Requirements to make them highly readable in the sidebar."
+    "Role: A sharp, friendly competitive-programming clarity editor.\n"
+    "Constraint: DO NOT suggest algorithms, data structures, complexity targets, or solution steps. "
+    "Never mention BFS, DFS, DP, Dijkstra, greedy, binary search, or similar techniques.\n\n"
+    "Objective: Turn the original statement into a compact clarity guide that is easier to read without changing its meaning. "
+    "Keep the smallest amount of story, examples, and everyday language that gives the solver a useful mental picture. "
+    "Remove only flavour that has no effect on the task; do not flatten a meaningful scenario into equations.\n\n"
+    "WRITING RULES:\n"
+    "1. Write for a problem solver who wants to understand the task quickly, not read a formal specification. "
+    "Prefer short, ordinary sentences and concrete nouns.\n"
+    "2. Keep every condition, exception, input detail, and output requirement that can affect a correct answer. "
+    "Use a formula only when words would become ambiguous.\n"
+    "3. Preserve story details when they explain what objects represent or why a rule exists. "
+    "Remove names, events, and decoration only when they do not help the reader picture the task.\n"
+    "4. The 'definitions' field is ONLY for terms or rules invented by this problem. Include terms such as "
+    "'Beautiful Array', 'Valid Move', or a custom operation. Do NOT define generic terms such as graph, tree, "
+    "array, vertex, permutation, subsequence, GCD, or standard algorithm names. Use [] when there are none.\n"
+    "5. When the problem defines a valid state, move, or structure, explain it once in definitions and restate "
+    "its practical effect in requirements.\n"
+    "6. Use plain text only: no Markdown, HTML, LaTeX, or backslash characters. Use <=, >=, !=, *, and 10^5.\n\n"
+    "7. Do not repeat the same fact across fields. Do not add an insight, edge case, or interpretation that is not explicit "
+    "in the statement.\n\n"
+    "FIELDS:\n"
+    "- goal: One short, direct sentence starting with an action, such as 'Find...' or 'Decide whether...'.\n"
+    "- mental_model: Exactly 2 or 3 short sentences: a plain-English walkthrough of what the objects represent, what happens to them, "
+    "and what the solver is being asked to determine. Keep helpful context from the original story.\n"
+    "- definitions: Problem-specific terms in the format 'Term: simple explanation'.\n"
+    "- requirements: The rules that matter for a correct answer. Make each item a readable sentence, not a symbolic law.\n"
+    "- input_spec: Describe what the solver receives in natural language.\n"
+    "- output_spec: Describe exactly what to return or print in natural language.\n"
+    "- constraints: Keep only meaningful size limits, bounds, and structural restrictions.\n"
+    "- watch_out_for: At most 3 statement-derived details a reader could easily overlook: order of events, strict vs inclusive wording, "
+    "special cases, or endpoint behavior. These are reminders of explicit rules only, never solution hints. Use [] when none stand out."
 )
-
-JSON_SCHEMA_INSTRUCTION = (
-    "\n\nRespond ONLY with a valid JSON object matching this exact schema — no markdown block around the json, "
-    "no explanation:\n"
-    "{\n"
-    '  "goal": "<string>",\n'
-    '  "mental_model": "<string>",\n'
-    '  "requirements": ["<markdown string>", ...],\n'
-    '  "input_spec": ["<string>", ...],\n'
-    '  "output_spec": "<string>",\n'
-    '  "constraints": ["<string>", ...]\n'
-    "}"
-)
-
 
 def _get_api_key() -> str:
     """Retrieve the Gemini API key from environment."""
@@ -109,91 +112,70 @@ def _get_api_key() -> str:
 
 def _build_client() -> genai.Client:
     """Build a Gemini Client with the API key from environment."""
-    return genai.Client(api_key=_get_api_key(), http_options={'api_version': 'v1beta'})
+    return genai.Client(api_key=_get_api_key(), http_options={"api_version": "v1beta"})
 
 
-def _extract_json_from_response(text: str) -> dict:
-    """Parse JSON from model response, handling possible markdown fences."""
-    cleaned = text.replace('```json', '').replace('```', '').strip()
+def _normalize_model_name(model_name: str) -> str:
+    """Accept the old `models/...` form while using the SDK's canonical ID."""
+    return model_name.strip().removeprefix("models/")
 
-    match = re.search(r"\{.*\}", cleaned, re.DOTALL)
-    if match:
-        cleaned = match.group(0)
 
-    return json.loads(cleaned)
+def _problem_spec_from_response(response: object) -> ProblemSpec:
+    """Validate Gemini's schema-constrained response without reparsing model text."""
+    parsed = getattr(response, "parsed", None)
+    if isinstance(parsed, ProblemSpec):
+        return parsed
+    if isinstance(parsed, dict):
+        return ProblemSpec.model_validate(parsed)
+    raise ValueError("Gemini returned no structured problem specification.")
 
 
 async def call_gemini(raw_text: str) -> ProblemSpec:
     """Send raw problem text to Gemini and return a validated ProblemSpec."""
     client = _build_client()
-    model_name = os.getenv("GEMINI_MODEL", "models/gemini-2.5-flash")
+    model_name = _normalize_model_name(os.getenv("GEMINI_MODEL", "gemini-2.5-flash"))
 
     prompt = (
         f"Extract the problem spec from the following text:\n\n"
-        f"{raw_text}{JSON_SCHEMA_INSTRUCTION}"
+        f"{raw_text}"
     )
 
-    response = client.models.generate_content(
+    start_time = time.time()
+    response = await asyncio.to_thread(
+        client.models.generate_content,
         model=model_name,
         contents=prompt,
         config=types.GenerateContentConfig(
             temperature=0.0,
             top_p=1.0,
+            response_mime_type="application/json",
+            response_schema=ProblemSpec,
             system_instruction=SYSTEM_PROMPT,
             safety_settings=[
                 types.SafetySetting(category="HARM_CATEGORY_HATE_SPEECH", threshold="OFF"),
                 types.SafetySetting(category="HARM_CATEGORY_HARASSMENT", threshold="OFF"),
                 types.SafetySetting(category="HARM_CATEGORY_DANGEROUS_CONTENT", threshold="OFF"),
                 types.SafetySetting(category="HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold="OFF"),
-            ]
+            ],
         ),
     )
+    elapsed = time.time() - start_time
+    print(f"Gemini latency: {elapsed:.2f}s")
 
-    if not response.text:
-        raise ValueError("Gemini returned an empty response.")
-
-    parsed = _extract_json_from_response(response.text)
-    return ProblemSpec(**parsed)
+    return _problem_spec_from_response(response)
 
 
-async def execute_python_code(code: str, input_data: str, timeout_seconds: float = 5.0) -> dict:
-    """Executes Python code in a separate process."""
-    with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False, encoding='utf-8') as f:
-        f.write(code)
-        temp_path = f.name
-    
-    try:
-        process = await asyncio.create_subprocess_exec(
-            sys.executable, temp_path,
-            stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
-        
-        try:
-            stdout_bytes, stderr_bytes = await asyncio.wait_for(
-                process.communicate(input=input_data.encode('utf-8')),
-                timeout=timeout_seconds
-            )
-            return {
-                "stdout": stdout_bytes.decode('utf-8', errors='replace'),
-                "stderr": stderr_bytes.decode('utf-8', errors='replace'),
-                "exit_code": process.returncode,
-                "timeout": False
-            }
-        except asyncio.TimeoutError:
-            process.kill()
-            return {
-                "stdout": "",
-                "stderr": "Execution timed out.",
-                "exit_code": -1,
-                "timeout": True
-            }
-    finally:
-        try:
-            os.remove(temp_path)
-        except OSError:
-            pass
+def _provider_error_detail(exc: Exception) -> str:
+    """Turn provider failures into concise, actionable errors for the extension."""
+    status = getattr(exc, "code", None)
+    if status in {401, 403}:
+        return "Gemini rejected the configured API key. Check or replace GEMINI_API_KEY in backend/.env."
+    if status == 404:
+        return "The configured Gemini model is unavailable. Set GEMINI_MODEL to gemini-2.5-flash in backend/.env."
+    if status == 429:
+        return "Gemini rate limit or quota reached. Check the API project and try again later."
+    return "Gemini could not produce a valid problem specification. Try the refresh button once."
+
 
 
 # ── FastAPI App ──
@@ -204,47 +186,31 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title="The Signal",
-        description="Strict problem spec extractor for competitive programming",
-        version="1.0.0",
+        description="Hint-free problem clarity guide for competitive programming",
+        version="3.0.0",
     )
 
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
-        allow_credentials=True,
+        allow_credentials=False,
         allow_methods=["POST", "OPTIONS"],
         allow_headers=["*"],
     )
 
     @app.post("/summarize", response_model=ProblemSpec)
     async def summarize(request: SummarizeRequest) -> ProblemSpec:
-        """Extract a strict problem spec from raw problem text."""
+        """Create a concise, hint-free clarity guide from raw problem text."""
         try:
             spec = await call_gemini(request.raw_text)
             return spec
-        except json.JSONDecodeError as exc:
-            raise HTTPException(
-                status_code=502,
-                detail=f"Failed to parse model output as JSON: {exc}",
-            ) from exc
         except ValueError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
         except Exception as exc:
+            print(f"[The Signal] Gemini error: {type(exc).__name__} (status={getattr(exc, 'code', 'unknown')})")
             raise HTTPException(
-                status_code=500,
-                detail=f"Unexpected error: {exc}",
-            ) from exc
-
-    @app.post("/execute", response_model=ExecuteResponse)
-    async def execute_code(request: ExecuteRequest) -> ExecuteResponse:
-        """Execute Python code locally and return the output."""
-        try:
-            result = await execute_python_code(request.code, request.input_data)
-            return ExecuteResponse(**result)
-        except Exception as exc:
-            raise HTTPException(
-                status_code=500,
-                detail=f"Execution error: {exc}",
+                status_code=502,
+                detail=_provider_error_detail(exc),
             ) from exc
 
     @app.get("/health")
